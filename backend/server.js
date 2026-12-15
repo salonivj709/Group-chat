@@ -9,6 +9,7 @@ const { Server } = require("socket.io");
 const db = require("./config/db");
 const messageController = require("./controllers/messageController");
 const registerPersonalChatHandlers = require("./handlers/personalChat");
+const mediaController = require("./controllers/mediaController");
 
 const app = express();
 const server = http.createServer(app);
@@ -58,6 +59,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/messages", require("./routes/messageRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
+app.use("/api/media", require("./routes/mediaRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });
@@ -122,6 +124,17 @@ app.set("broadcastMessage", broadcastMessage);
 
 io.on("connection", socket => {
   registerPersonalChatHandlers(io, socket);
+
+  socket.on("join_group_lounge", async (acknowledge) => {
+    const reply = typeof acknowledge === "function" ? acknowledge : () => {};
+    try {
+      await socket.join("group_lounge");
+      reply({ success: true, message: "Joined the Group Lounge." });
+    } catch (error) {
+      console.error("join_group_lounge error:", error);
+      reply({ success: false, message: "Unable to join the Group Lounge." });
+    }
+  });
   console.log(`Authenticated Socket.IO client connected (user ${socket.data.user.id}).`);
 
   socket.emit("connection_status", {
@@ -153,15 +166,63 @@ io.on("connection", socket => {
     }
   });
 
+  socket.on("share_media", async (payload = {}, acknowledge) => {
+    const reply = typeof acknowledge === "function" ? acknowledge : () => {};
+    try {
+      const chatType = payload.chatType === "personal" ? "personal" : "group";
+      let targetRoom;
+      let mediaMessage;
+
+      if (chatType === "personal") {
+        const recipientId = Number(payload.recipientId);
+        if (!socket.data.personalRoom || recipientId !== Number(socket.data.personalRecipientId)) {
+          return reply({ success: false, message: "Open the intended personal chat before sharing media." });
+        }
+
+        // Persist the media against both users before notifying either client.
+        mediaMessage = await mediaController.createMediaMessage(socket.data.user.id, { ...payload });
+        mediaMessage = await mediaController.savePersonalMediaMessage(
+          socket.data.user.id,
+          recipientId,
+          mediaMessage
+        );
+        targetRoom = socket.data.personalRoom;
+        io.to(targetRoom).emit("new_media", mediaMessage);
+      } else {
+        if (!socket.rooms.has("group_lounge")) {
+          return reply({ success: false, message: "Join the Group Lounge before sharing media." });
+        }
+        mediaMessage = await mediaController.createMediaMessage(socket.data.user.id, { ...payload });
+        mediaMessage = await mediaController.saveGroupMediaMessage(socket.data.user.id, mediaMessage);
+        targetRoom = "group_lounge";
+        io.to(targetRoom).emit("new_media", mediaMessage);
+      }
+
+      console.log(`Media ${mediaMessage.key} shared in ${targetRoom}.`);
+      return reply({ success: true, data: mediaMessage });
+    } catch (error) {
+      console.error("share_media error:", error);
+      return reply({ success: false, message: error.status ? error.message : "Unable to share media." });
+    }
+  });
+
   socket.on("disconnect", reason => {
     console.log(`Socket disconnected (user ${socket.data.user.id}): ${reason}`);
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Group Chat API running at http://127.0.0.1:${PORT}`);
-  console.log(`Socket.IO server running at http://127.0.0.1:${PORT}`);
-  console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
+server.listen(PORT, async () => {
+  try {
+    await mediaController.ensurePersonalMediaTable();
+    await mediaController.ensureGroupMediaTable();
+    console.log("Personal and group media history tables are ready.");
+    console.log(`Group Chat API running at http://127.0.0.1:${PORT}`);
+    console.log(`Socket.IO server running at http://127.0.0.1:${PORT}`);
+    console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
+  } catch (error) {
+    console.error("Unable to initialize personal media history table:", error);
+    server.close(() => process.exit(1));
+  }
 });
 
 let isShuttingDown = false;

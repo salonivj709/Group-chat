@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const mediaController = require("./mediaController");
 
 // Save a message and return the complete row used by REST and Socket.IO clients.
 exports.saveMessage = async (userId, message) => {
@@ -51,7 +52,13 @@ exports.getMessages = async (req, res) => {
        ORDER BY m.created_at ASC, m.id ASC`
     );
 
-    return res.status(200).json({ success: true, messages });
+    const mediaMessages = await mediaController.getGroupMediaHistory();
+    const combinedMessages = [...messages, ...mediaMessages].sort((a, b) => {
+      const timeDifference = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (timeDifference !== 0) return timeDifference;
+      return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+    });
+    return res.status(200).json({ success: true, messages: combinedMessages });
   } catch (error) {
     console.error("Fetch messages error:", error);
     return res.status(500).json({

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gather — Group Chat</title><link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="chat-page">
+  <main class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark">g</span><span>gather<span class="brand-dot">.</span></span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <button class="workspace active"><span class="workspace-icon">✦</span><span>Group Lounge</span><span class="online-dot"></span></button>
+      <a class="workspace" href="personal-chat.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;margin-top:8px"><span class="workspace-icon">✉</span><span>Personal Messages</span></a>
+      <div class="sidebar-label people-label">YOUR ACCOUNT</div>
+      <div class="profile-card"><div class="avatar avatar-me" id="profileAvatar">U</div><div class="profile-meta"><strong id="profileName">Your name</strong><small>Available</small></div><button class="logout-btn" id="logoutBtn" title="Log out">↗</button></div>
+      <div class="sidebar-footer"><span class="status-pulse"></span> All systems operational</div>
+    </aside>
+
+    <section class="chat-panel">
+      <header class="chat-header">
+        <div class="room-avatar">#</div><div class="room-title"><h1>Group Lounge</h1><p><span class="tiny-green"></span> <span id="memberStatus">Community conversation</span></p></div>
+        <div class="header-actions"><span class="secure-label">🔒 Private space</span><button class="icon-btn" title="More options">···</button></div>
+      </header>
+      <div class="welcome-strip"><div><strong>A little space to connect.</strong><span> Share an update, ask a question, or say hello.</span></div><span class="sparkle">✧</span></div>
+      <section class="messages-area" id="messagesArea" aria-live="polite">
+        <div class="date-divider"><span>THE CONVERSATION</span></div>
+        <div class="empty-state" id="emptyState"><div class="empty-illustration"><span>✉</span></div><h2>Your group starts here</h2><p>Send the first message and get the conversation going.</p></div>
+        <div id="messagesList"></div>
+      </section>
+      <form class="composer" id="messageForm">
+        <div class="composer-inner"><textarea id="messageInput" rows="1" maxlength="2000" placeholder="Write a message..." aria-label="Write a message"></textarea><div class="composer-bottom"><div class="composer-tools"><label class="attach-btn" for="mediaInput">＋ Attach media</label><input id="mediaInput" type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain,.doc,.docx,.xls,.xlsx"><span class="hint" id="mediaHint">Images, videos and documents · max 20 MB</span></div><button class="send-btn" id="sendBtn" type="submit"><span>Send message</span><b>↗</b></button></div></div>
+      </form>
+      <div class="chat-footnote">Be kind. Good conversations start with respect.</div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <!-- Socket.IO browser client; the backend uses the matching Socket.IO server package. -->
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="js/chat.js"></script>
+</body></html>

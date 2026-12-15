@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const mediaController = require("../controllers/mediaController");
 
 const crypto = require("crypto");
 
@@ -70,12 +71,19 @@ module.exports = function registerPersonalChatHandlers(io, socket) {
         [currentUserId, recipientId, recipientId, currentUserId]
       );
 
+      const mediaHistory = await mediaController.getPersonalMediaHistory(currentUserId, recipientId);
+      const conversationHistory = [...history, ...mediaHistory].sort((a, b) => {
+        const dateDifference = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        if (dateDifference !== 0) return dateDifference;
+        return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+      });
+
       console.log(`User ${currentUserId} joined personal room ${roomId}.`);
       return reply({
         success: true,
         roomId,
         recipient: users[0],
-        messages: history,
+        messages: conversationHistory,
         message: `Private chat opened with ${users[0].name}.`
       });
     } catch (error) {

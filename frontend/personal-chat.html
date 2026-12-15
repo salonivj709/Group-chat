@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Messages — Gather</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Personal Messages is a standalone page, so allow vertical scrolling and keep
+       the message composer visible instead of inheriting the Group Lounge lock. */
+    body.chat-page{height:auto;min-height:100vh;overflow-y:auto;overflow-x:hidden;padding:20px;box-sizing:border-box}
+    .personal-wrap{max-width:980px;margin:18px auto;padding:0 8px}
+    .personal-card{background:#fff;border:1px solid #e6e8ef;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #1b255014}
+    .personal-head{padding:22px 24px;border-bottom:1px solid #eceef3}
+    .personal-head h1{margin:0 0 5px;font-size:23px}.personal-head p{margin:0;color:#737b8d}
+    .room-form{display:flex;gap:10px;padding:18px 24px;border-bottom:1px solid #eceef3;flex-wrap:wrap}
+    .room-form input{flex:1;min-width:190px;padding:12px 14px;border:1px solid #dfe3eb;border-radius:9px;font:inherit}
+    .room-form button,.personal-compose button{border:0;border-radius:9px;padding:12px 18px;background:#557eea;color:white;font-weight:600;cursor:pointer}
+    .room-form button:disabled,.personal-compose button:disabled{opacity:.55;cursor:not-allowed}
+    #personalStatus{padding:0 24px 12px;color:#6e778a;font-size:13px;min-height:28px}
+    #personalMessages{height:min(38vh,300px);min-height:210px;overflow-y:auto;padding:20px 24px;background:#fafbfe}
+    .personal-empty{text-align:center;color:#8790a2;padding:150px 10px 20px}
+    .personal-message{max-width:75%;margin:0 0 14px;padding:11px 14px;border-radius:13px;background:#fff;border:1px solid #e8eaf0;overflow-wrap:anywhere}
+    .personal-message.mine{margin-left:auto;background:#edf2ff;border-color:#dce5ff}
+    .personal-message strong{display:block;font-size:12px;margin-bottom:5px;color:#53617b}
+    .personal-message time{display:block;font-size:10px;color:#8992a2;margin-top:6px;text-align:right}
+    .personal-compose{display:flex;gap:10px;padding:18px 24px;align-items:center;flex-wrap:wrap}
+    .personal-compose textarea{flex:1;min-width:220px;resize:vertical;min-height:46px;max-height:120px;padding:12px;border:1px solid #dfe3eb;border-radius:9px;font:inherit}.personal-attach{padding:10px 12px;border:1px solid #dfe3eb;border-radius:9px;color:#557eea;font-size:13px;cursor:pointer;white-space:nowrap}.personal-message img,.personal-message video{display:block;max-width:100%;max-height:260px;border-radius:9px;margin-top:8px}.personal-message a{color:#557eea;text-decoration:underline;overflow-wrap:anywhere}
+    .back-link{display:inline-block;margin-bottom:16px;color:#557eea;text-decoration:none;font-weight:600}
+    @media(max-width:600px){body.chat-page{padding:12px}.personal-wrap{margin:10px auto;padding:0}.personal-head{padding:18px}.personal-compose{padding:12px;flex-direction:column}.personal-compose button{min-height:44px}.room-form{padding:14px}.personal-message{max-width:90%}#personalMessages{height:38vh;min-height:190px;padding:16px}}
+    @media(max-height:650px) and (min-width:601px){#personalMessages{height:220px;min-height:180px}.personal-wrap{margin:8px auto}}
+  </style>
+</head>
+<body class="chat-page">
+  <main class="personal-wrap">
+    <a class="back-link" href="index.html">← Back to Group Lounge</a>
+    <section class="personal-card">
+      <header class="personal-head">
+        <h1>Personal Messages</h1>
+        <p>Start a private one-to-one conversation with another Gather user.</p>
+      </header>
+      <form class="room-form" id="joinRoomForm">
+        <input id="recipientEmail" type="email" placeholder="Enter the user's email address" autocomplete="email" required>
+        <button id="joinRoomBtn" type="submit">Join personal chat</button>
+      </form>
+      <div id="personalStatus" role="status">Enter another Gather user's email address to start a private conversation.</div>
+      <section id="personalMessages" aria-live="polite">
+        <div class="personal-empty" id="personalEmpty">Your private conversation will appear here.</div>
+      </section>
+      <form class="personal-compose" id="personalMessageForm">
+        <textarea id="personalMessageInput" maxlength="2000" placeholder="Write a private message..." disabled required></textarea>
+        <label class="personal-attach" for="personalMediaInput">＋ Attach</label>
+        <input id="personalMediaInput" type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain,.doc,.docx,.xls,.xlsx">
+        <button id="personalSendBtn" type="submit" disabled>Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="js/personalChat.js"></script>
+</body>
+</html>
