@@ -22,6 +22,12 @@ function getS3Client() {
   return s3Client;
 }
 
+exports.deleteUploadedObject = async (userId, key) => {
+  if (typeof key !== "string" || !key.startsWith(`uploads/${Number(userId)}/`)) return;
+  const { DeleteObjectCommand } = require("@aws-sdk/client-s3");
+  await getS3Client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
+};
+
 function safeFileName(originalName) {
   const base = path.basename(String(originalName || "file"))
     .replace(/[^a-zA-Z0-9._-]/g, "_")
@@ -89,8 +95,9 @@ exports.createMediaMessage = async (userId, media) => {
   }
 
   // Confirm the object really exists before broadcasting or saving a chat message.
+  let objectMetadata;
   try {
-    await client.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
+    objectMetadata = await client.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
   } catch (headError) {
     console.error("Uploaded S3 object could not be found:", headError.name);
     const error = new Error("The uploaded file was not found in S3. Please upload it again.");
@@ -98,11 +105,23 @@ exports.createMediaMessage = async (userId, media) => {
     throw error;
   }
 
+  // Do not trust MIME type or file size supplied in the Socket.IO payload.
+  // Read the values stored by the authenticated upload endpoint from S3.
+  if (String(objectMetadata.Metadata?.uploadedby || "") !== String(userId)) {
+    const error = new Error("You do not have permission to share this uploaded file.");
+    error.status = 403;
+    throw error;
+  }
+
+  const verifiedMimeType = String(objectMetadata.ContentType || "application/octet-stream").slice(0, 100);
+  const verifiedSize = Number(objectMetadata.ContentLength) || 0;
+  const verifiedFileName = safeFileName(media.fileName);
+
   const url = await getSignedUrl(client, new GetObjectCommand({
     Bucket: BUCKET,
     Key: key,
-    ResponseContentType: String(media.mimeType || "application/octet-stream").slice(0, 100),
-    ResponseContentDisposition: `inline; filename="${safeFileName(media.fileName)}"`
+    ResponseContentType: verifiedMimeType,
+    ResponseContentDisposition: `inline; filename="${verifiedFileName.replace(/"/g, "")}"`
   }), { expiresIn: URL_TTL_SECONDS });
 
   return {
@@ -113,9 +132,9 @@ exports.createMediaMessage = async (userId, media) => {
     type: "media",
     key,
     url,
-    fileName: safeFileName(media.fileName),
-    mimeType: String(media.mimeType || "application/octet-stream").slice(0, 100),
-    size: Number(media.size) || 0,
+    fileName: verifiedFileName,
+    mimeType: verifiedMimeType,
+    size: verifiedSize,
     createdAt: new Date().toISOString(),
     expiresIn: URL_TTL_SECONDS
   };

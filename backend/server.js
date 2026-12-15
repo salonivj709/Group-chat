@@ -181,11 +181,18 @@ io.on("connection", socket => {
 
         // Persist the media against both users before notifying either client.
         mediaMessage = await mediaController.createMediaMessage(socket.data.user.id, { ...payload });
-        mediaMessage = await mediaController.savePersonalMediaMessage(
-          socket.data.user.id,
-          recipientId,
-          mediaMessage
-        );
+        try {
+          mediaMessage = await mediaController.savePersonalMediaMessage(
+            socket.data.user.id,
+            recipientId,
+            mediaMessage
+          );
+        } catch (saveError) {
+          await mediaController.deleteUploadedObject(socket.data.user.id, mediaMessage.key).catch(cleanupError =>
+            console.error("Could not clean up unshared S3 object:", cleanupError.message)
+          );
+          throw saveError;
+        }
         targetRoom = socket.data.personalRoom;
         io.to(targetRoom).emit("new_media", mediaMessage);
       } else {
@@ -193,7 +200,14 @@ io.on("connection", socket => {
           return reply({ success: false, message: "Join the Group Lounge before sharing media." });
         }
         mediaMessage = await mediaController.createMediaMessage(socket.data.user.id, { ...payload });
-        mediaMessage = await mediaController.saveGroupMediaMessage(socket.data.user.id, mediaMessage);
+        try {
+          mediaMessage = await mediaController.saveGroupMediaMessage(socket.data.user.id, mediaMessage);
+        } catch (saveError) {
+          await mediaController.deleteUploadedObject(socket.data.user.id, mediaMessage.key).catch(cleanupError =>
+            console.error("Could not clean up unshared S3 object:", cleanupError.message)
+          );
+          throw saveError;
+        }
         targetRoom = "group_lounge";
         io.to(targetRoom).emit("new_media", mediaMessage);
       }
