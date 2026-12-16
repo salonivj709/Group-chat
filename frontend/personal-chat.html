@@ -25,7 +25,7 @@
     .personal-message strong{display:block;font-size:12px;margin-bottom:5px;color:#53617b}
     .personal-message time{display:block;font-size:10px;color:#8992a2;margin-top:6px;text-align:right}
     .personal-compose{display:flex;gap:10px;padding:18px 24px;align-items:center;flex-wrap:wrap}
-    .personal-compose textarea{flex:1;min-width:220px;resize:vertical;min-height:46px;max-height:120px;padding:12px;border:1px solid #dfe3eb;border-radius:9px;font:inherit}.personal-attach{padding:10px 12px;border:1px solid #dfe3eb;border-radius:9px;color:#557eea;font-size:13px;cursor:pointer;white-space:nowrap}.personal-message img,.personal-message video{display:block;max-width:100%;max-height:260px;border-radius:9px;margin-top:8px}.personal-message a{color:#557eea;text-decoration:underline;overflow-wrap:anywhere}
+    .personal-compose textarea{flex:1;min-width:220px;resize:vertical;min-height:46px;max-height:120px;padding:12px;border:1px solid #dfe3eb;border-radius:9px;font:inherit}.personal-attach{padding:10px 12px;border:1px solid #dfe3eb;border-radius:9px;color:#557eea;font-size:13px;cursor:pointer;white-space:nowrap}.personal-message img,.personal-message video{display:block;max-width:100%;max-height:260px;border-radius:9px;margin-top:8px}.personal-message audio{display:block;max-width:100%;margin-top:8px}.personal-message a{color:#557eea;text-decoration:underline;overflow-wrap:anywhere}
     .back-link{display:inline-block;margin-bottom:16px;color:#557eea;text-decoration:none;font-weight:600}
     @media(max-width:600px){body.chat-page{padding:12px}.personal-wrap{margin:10px auto;padding:0}.personal-head{padding:18px}.personal-compose{padding:12px;flex-direction:column}.personal-compose button{min-height:44px}.room-form{padding:14px}.personal-message{max-width:90%}#personalMessages{height:38vh;min-height:190px;padding:16px}}
     @media(max-height:650px) and (min-width:601px){#personalMessages{height:220px;min-height:180px}.personal-wrap{margin:8px auto}}
@@ -50,7 +50,7 @@
       <form class="personal-compose" id="personalMessageForm">
         <textarea id="personalMessageInput" maxlength="2000" placeholder="Write a private message..." disabled required></textarea>
         <label class="personal-attach" for="personalMediaInput">＋ Attach</label>
-        <input id="personalMediaInput" type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain,.doc,.docx,.xls,.xlsx">
+        <input id="personalMediaInput" type="file" hidden accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska,audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,application/pdf,text/plain,text/csv,application/json,application/zip,application/x-zip-compressed,application/rtf,text/rtf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation">
         <button id="personalSendBtn" type="submit" disabled>Send</button>
       </form>
     </section>

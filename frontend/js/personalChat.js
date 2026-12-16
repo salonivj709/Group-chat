@@ -70,6 +70,7 @@ function renderMediaContent(media) {
   const mime = String(media.mimeType || "").toLowerCase();
   if (mime.startsWith("image/")) return `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${name}" loading="lazy"></a><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
   if (mime.startsWith("video/")) return `<video controls preload="metadata"><source src="${url}" type="${escapeHTML(mime)}">Your browser cannot play this video.</video><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
+  if (mime.startsWith("audio/")) return `<audio controls preload="metadata"><source src="${url}" type="${escapeHTML(mime)}">Your browser cannot play this audio.</audio><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
   return `<a href="${url}" target="_blank" rel="noopener noreferrer">📎 ${name}</a>`;
 }
 

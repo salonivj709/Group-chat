@@ -25,12 +25,17 @@ Gather-SocketIO-Personal-Messages/
 │   ├── config/db.js
 │   ├── controllers/
 │   │   ├── authController.js
+│   │   ├── mediaController.js
 │   │   ├── messageController.js
 │   │   └── userController.js
 │   ├── handlers/personalChat.js
 │   ├── middleware/authMiddleware.js
+│   ├── services/
+│   │   ├── messageArchiveService.js
+│   │   └── runMessageArchive.js
 │   ├── routes/
 │   │   ├── authRoutes.js
+│   │   ├── mediaRoutes.js
 │   │   ├── messageRoutes.js
 │   │   └── userRoutes.js
 │   ├── .env.example
@@ -161,7 +166,7 @@ Both users should open the same conversation to receive live messages. Media is 
 
 ## 6. AWS S3 media sharing setup
 
-The Group Lounge and Personal Messages pages support image, video, PDF, text, Word, and Excel attachments (maximum 20 MB per file). Both group and personal attachments are persisted in MySQL while the actual file bytes remain in the private S3 bucket.
+The Group Lounge and Personal Messages pages support images, videos, audio, PDF, text/CSV/JSON, ZIP archives, and Word, Excel, PowerPoint, and RTF documents (maximum 20 MB per file). Both group and personal attachments are persisted in MySQL while the actual file bytes remain in the private S3 bucket.
 
 ### Create and secure the S3 bucket
 
@@ -180,7 +185,7 @@ Create an IAM user for local development (or use an EC2 IAM role in production).
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::YOUR_BUCKET_NAME/uploads/*"
     }
   ]
@@ -202,7 +207,7 @@ npm run dev
 
 3. Open the frontend using Live Server and log in.
 4. In Group Lounge, choose **Attach media**. In Personal Messages, first join a user and then choose **Attach**.
-5. Select a supported file. The backend validates the file, uploads it to S3, confirms the uploaded object exists, and returns a short-lived pre-signed URL. Socket.IO sends group media only to `group_lounge` and personal media only to the matching private room. Group attachments are saved in `group_media_messages`; personal attachments are saved in `personal_media_messages`. Both histories generate fresh pre-signed URLs when loaded. Group Lounge attachments are saved in `group_media_messages` and are included when the group history is reloaded.
+5. Select a supported file. The backend validates the file type and size, uploads it to S3, verifies the object's owner and metadata with HeadObject, and returns a short-lived pre-signed URL. Socket.IO sends group media only to `group_lounge` and personal media only to the matching private room. Group attachments are saved in `group_media_messages`; personal attachments are saved in `personal_media_messages`. Both histories generate fresh pre-signed URLs when loaded. Group Lounge attachments are saved in `group_media_messages` and are included when the group history is reloaded.
 
 ### Media security and limitations
 
@@ -211,3 +216,130 @@ npm run dev
 - Files are stored under `uploads/<authenticated-user-id>/` and the server checks ownership before creating a share event.
 - S3 objects remain private. Download/view URLs expire after `MEDIA_URL_TTL_SECONDS` (default: 3600 seconds / one hour). When a conversation is reopened, the backend creates fresh pre-signed URLs for its saved personal attachments.
 - The application uses the AWS SDK default credential provider chain. Prefer IAM roles on AWS compute services instead of long-lived access keys.
+
+
+## 7. Deployment overview (AWS EC2 + Nginx)
+
+A production deployment can serve the static frontend through Nginx and reverse-proxy `/api` and `/socket.io/` to the Node.js backend.
+
+1. Launch an Ubuntu EC2 instance and attach an IAM role with the S3 policy above. Do not create long-lived AWS access keys for the EC2 server.
+2. Configure a MySQL database (preferably Amazon RDS). Allow the EC2 security group to connect to the database on port 3306.
+3. Allow inbound ports 80 and 443 to the EC2 instance. Keep port 5000 private; do not expose it publicly.
+4. Install Node.js LTS, Nginx, and PM2 on EC2. Clone the repository and run `npm ci` inside `backend`.
+5. Create `backend/.env` on the server with production MySQL credentials, a new strong `JWT_SECRET`, `PORT=5000`, `FRONTEND_ORIGIN=https://YOUR_DOMAIN`, `AWS_REGION`, `AWS_S3_BUCKET`, and `MEDIA_URL_TTL_SECONDS=3600`. With an EC2 IAM role, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset.
+6. Configure Nginx to serve the `frontend` directory and proxy `/api/` and `/socket.io/` to `http://127.0.0.1:5000`. Enable WebSocket upgrade headers for `/socket.io/`.
+7. Start the backend with `pm2 start server.js --name gather-api` from the backend directory and run `pm2 save`.
+8. Add HTTPS with a valid TLS certificate. Update the S3 CORS `AllowedOrigins` to your exact HTTPS frontend domain if browser access to S3 objects is needed.
+9. Open `https://YOUR_DOMAIN/login.html`, test login from two accounts, and test group and personal image/video/document sharing.
+
+The frontend configuration automatically uses the same origin in production. For local Live Server it continues to use `http://127.0.0.1:5000`.
+
+### Example Nginx site configuration
+
+```nginx
+server {
+    listen 80;
+    server_name YOUR_DOMAIN;
+
+    root /var/www/Gather-SocketIO-Group-chat/frontend;
+    index login.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:5000/api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:5000/socket.io/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 86400;
+    }
+}
+```
+
+Before going live, replace `YOUR_DOMAIN`, configure HTTPS, and verify your database backups and S3 lifecycle/retention policy.
+
+
+## 8. Keep the active chat table small (scheduled message archiving)
+
+As the number of users and messages grows, the active `messages` table can become
+large and slower to query. Gather now archives old **Group Lounge text messages**
+into a separate MySQL table named `ArchivedChat`.
+
+### What the scheduled job does
+
+- Uses the `cron` npm package to run every day at **2:00 AM**.
+- By default, selects group messages older than **1 day (24 hours)**.
+- Copies each batch into `ArchivedChat`, preserving the original message ID,
+  sender/user ID, message text, and original creation timestamp.
+- Deletes rows from `messages` only after the archive insert succeeds, in the
+  same MySQL transaction.
+- Processes up to 500 rows per transaction by default to reduce long-running
+  locks. The batch size can be changed with `ARCHIVE_BATCH_SIZE`.
+- Prevents overlapping archive runs in the same Node.js process.
+- Logs the number of rows moved and logs failures without intentionally
+  deleting unarchived messages.
+
+Personal one-to-one messages and S3 media metadata are not moved by this job.
+They are separate conversation/history tables and are outside this assignment's
+"Chat table" requirement.
+
+### Database setup
+
+Run the updated `database.sql`. The backend also creates `ArchivedChat`
+automatically at startup, so the table is ensured even if you already have a
+database. Do not drop your existing database.
+
+### Environment settings
+
+Set these in `backend/.env` (the defaults are shown):
+
+```env
+ARCHIVE_RETENTION_DAYS=1
+ARCHIVE_CRON_SCHEDULE=0 2 * * *
+ARCHIVE_TIMEZONE=Asia/Kolkata
+ARCHIVE_BATCH_SIZE=500
+```
+
+The cron expression `0 2 * * *` means every day at 2:00 AM. Use a valid IANA
+timezone such as `Asia/Kolkata` if your server runs in a different timezone.
+
+### Test it manually
+
+To test without waiting until 2:00 AM:
+
+```bash
+cd backend
+npm install
+npm run archive:messages
+```
+
+The manual command runs the same archive logic once and exits. For a safe test,
+first insert a test message with a `created_at` value older than 24 hours, run
+the command, then verify:
+
+```sql
+SELECT * FROM ArchivedChat ORDER BY archived_at DESC LIMIT 20;
+SELECT * FROM messages ORDER BY created_at ASC LIMIT 20;
+```
+
+After the job runs, the old test row should be in `ArchivedChat` and no longer
+in `messages`. Recent messages should remain in `messages`.
+
+### Important
+
+- Keep `backend/.env` private; commit only `backend/.env.example`.
+- For production, run only one scheduled archive worker (or add a distributed
+  lock if you deploy multiple backend instances), otherwise each instance will
+  schedule the same job. The row-level transactions and archive primary key
+  make repeated processing safer, but a single scheduler is the recommended setup.
+- This is database archiving, not permanent deletion: archived rows remain in
+  `ArchivedChat` for later reporting or retrieval.

@@ -25,6 +25,21 @@ CREATE TABLE IF NOT EXISTS messages (
 
 
 -- Private one-to-one messages used by the Personal Messages assignment.
+
+-- Archived group-chat messages. The nightly cron job moves messages older
+-- than ARCHIVE_RETENTION_DAYS from messages into this table.
+-- No foreign key is used so archived records remain available if a user is deleted.
+CREATE TABLE IF NOT EXISTS ArchivedChat (
+  id BIGINT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  message VARCHAR(2000) NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  archived_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  INDEX idx_archived_chat_created_at (created_at),
+  INDEX idx_archived_chat_user_created (user_id, created_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS personal_messages (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   sender_id INT UNSIGNED NOT NULL,

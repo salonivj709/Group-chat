@@ -53,3 +53,4 @@
 
 /* Media sharing controls and message previews */
 .composer-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.attach-btn{display:inline-flex;align-items:center;padding:8px 11px;border:1px solid #e7e4f5;border-radius:8px;color:#7357e8;font-size:10px;font-weight:700;cursor:pointer;background:#faf9ff}.attach-btn:hover{background:#f0edff}.composer .hint{font-size:9px}.message-media{display:block;max-width:min(420px,100%);max-height:300px;margin-top:8px;border-radius:10px;object-fit:contain}.message-file-link{display:inline-flex;margin-top:8px;padding:9px 12px;border-radius:8px;background:#ffffff22;color:inherit;text-decoration:underline;overflow-wrap:anywhere;font-size:11px}.message-bubble a{color:inherit}.message-bubble video{background:#111}
+\n.message-audio{display:block;max-width:100%;width:min(340px,100%);margin:8px 0}\n

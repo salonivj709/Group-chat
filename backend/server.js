@@ -5,16 +5,21 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
+const { CronJob } = require("cron");
 
 const db = require("./config/db");
 const messageController = require("./controllers/messageController");
 const registerPersonalChatHandlers = require("./handlers/personalChat");
 const mediaController = require("./controllers/mediaController");
+const messageArchiveService = require("./services/messageArchiveService");
 
 const app = express();
 const server = http.createServer(app);
 
 const PORT = Number(process.env.PORT) || 5000;
+const ARCHIVE_CRON_SCHEDULE = process.env.ARCHIVE_CRON_SCHEDULE || "0 2 * * *";
+const ARCHIVE_TIMEZONE = process.env.ARCHIVE_TIMEZONE || "Asia/Kolkata";
+let archiveJob = null;
 const requiredEnvironment = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET"];
 const missingEnvironment = requiredEnvironment.filter(key => !process.env[key]);
 if (missingEnvironment.length) {
@@ -229,7 +234,24 @@ server.listen(PORT, async () => {
   try {
     await mediaController.ensurePersonalMediaTable();
     await mediaController.ensureGroupMediaTable();
+    await messageArchiveService.ensureArchiveTable();
+
+    archiveJob = new CronJob(
+      ARCHIVE_CRON_SCHEDULE,
+      async () => {
+        try {
+          await messageArchiveService.archiveOldMessages();
+        } catch (archiveError) {
+          console.error("[message-archive] Scheduled run failed:", archiveError.message);
+        }
+      },
+      null,
+      true,
+      ARCHIVE_TIMEZONE
+    );
+
     console.log("Personal and group media history tables are ready.");
+    console.log(`Message archiving scheduled: "${ARCHIVE_CRON_SCHEDULE}" (${ARCHIVE_TIMEZONE}).`);
     console.log(`Group Chat API running at http://127.0.0.1:${PORT}`);
     console.log(`Socket.IO server running at http://127.0.0.1:${PORT}`);
     console.log(`Allowed frontend origins: ${allowedOrigins.join(", ")}`);
@@ -244,6 +266,7 @@ function shutdown() {
   if (isShuttingDown) return;
   isShuttingDown = true;
   console.log("\nShutting down server...");
+  if (archiveJob) archiveJob.stop();
   io.close(async () => {
     try {
       await db.end();
