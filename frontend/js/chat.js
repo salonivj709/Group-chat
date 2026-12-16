@@ -15,6 +15,11 @@ const sendBtn = document.getElementById("sendBtn");
 const memberStatus = document.getElementById("memberStatus");
 const mediaInput = document.getElementById("mediaInput");
 const mediaHint = document.getElementById("mediaHint");
+const aiSuggestions = window.GatherAI?.setup({
+  input: messageInput,
+  container: document.getElementById("aiAssist"),
+  token
+});
 
 const messagesById = new Map();
 let socket;
@@ -167,7 +172,12 @@ function connectSocketIO() {
     if (status && status.message) console.info(status.message);
   });
 
-  socket.on("new_message", message => addMessage(message));
+  socket.on("new_message", message => {
+    addMessage(message);
+    if (Number(message?.userId) !== Number(currentUser.id) && message?.message) {
+      aiSuggestions?.showReplies(message.message);
+    }
+  });
   socket.on("new_media", media => addMessage(media));
 
   socket.on("disconnect", reason => {

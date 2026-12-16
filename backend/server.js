@@ -65,6 +65,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/messages", require("./routes/messageRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
 app.use("/api/media", require("./routes/mediaRoutes"));
+app.use("/api/ai", require("./routes/aiRoutes"));
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });

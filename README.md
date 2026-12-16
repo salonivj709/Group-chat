@@ -343,3 +343,47 @@ in `messages`. Recent messages should remain in `messages`.
   make repeated processing safer, but a single scheduler is the recommended setup.
 - This is database archiving, not permanent deletion: archived rows remain in
   `ArchivedChat` for later reporting or retrieval.
+
+
+## 9. Gemini AI-powered chat suggestions
+
+Gather includes optional AI writing assistance in both the Group Lounge and Personal Messages.
+
+### Features
+
+- **Predictive typing:** after the user types at least three characters, Gemini suggests three short continuations. Select a suggestion to append it to the draft.
+- **Smart replies:** when another user sends a text message, Gemini suggests up to three short replies. Select one to place it in the composer; it is not sent automatically.
+- **Personalization:** choose Casual, Friendly, Formal, or With emojis from the style selector.
+- **Secure backend integration:** the browser calls the authenticated `/api/ai/suggestions` endpoint. The Gemini API key is read only by Node.js and is never sent to the browser.
+- **Rate limiting:** each signed-in user is limited to 30 AI suggestion requests per minute in each backend process.
+
+### Configure Gemini
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Copy `backend/.env.example` to `backend/.env` if you have not already created the environment file.
+3. Add your key:
+
+```env
+GEMINI_API_KEY=your_real_key_here
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite
+GEMINI_REQUEST_TIMEOUT_MS=25000
+```
+
+4. Restart the backend with `npm run dev`.
+5. Open the Group Lounge or Personal Messages page, type a message, and choose a suggestion. Test smart replies by sending a message from the second account.
+
+The primary model defaults to `gemini-3.8-flash`; `gemini-3.5-flash-lite` is used as a fallback. The backend retries temporary capacity, rate-limit, and server errors before trying the fallback model. You can change the comma-separated `GEMINI_FALLBACK_MODELS` list to models enabled for your Google AI Studio key. Restart the backend after changing `.env`.
+
+### Privacy and cost
+
+Only the current draft or incoming message and a small amount of optional context are sent to Gemini for generating suggestions. Do not send passwords, access tokens, or other secrets in chat messages. AI suggestions require an active Gemini API key and are subject to Google's model availability, API quota, and billing terms. If Gemini is not configured or temporarily unavailable, normal chat and media sharing continue to work.
+
+The implementation uses Gemini's `generateContent` REST API from the backend, with bounded retries, fallback models, request timeouts, and clearer error messages. See the [Gemini API documentation](https://ai.google.dev/gemini-api/docs) for current model availability and API usage.
+
+
+## 9. Dedicated Gather AI assistant
+
+The **Gather AI** item in the sidebar opens a standalone assistant conversation (separate from Group Lounge and Personal Messages). It supports multi-turn Gemini chat, typing indicator, suggested starter prompts, New chat, and Clear history. Conversation history is stored in the current browser per signed-in user; message requests are authenticated and the Gemini API key remains on the backend.
+
+The endpoint is `POST /api/ai/chat` with a Bearer JWT. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in `backend/.env`, restart the backend, then open `frontend/ai-chat.html` through Live Server. The existing inline typing suggestions and smart replies remain available in the regular chats.

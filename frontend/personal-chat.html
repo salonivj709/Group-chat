@@ -33,7 +33,7 @@
 </head>
 <body class="chat-page">
   <main class="personal-wrap">
-    <a class="back-link" href="index.html">← Back to Group Lounge</a>
+    <a class="back-link" href="index.html">← Back to Group Lounge</a> <a class="back-link" style="margin-left:18px" href="ai-chat.html">✦ Open Gather AI</a>
     <section class="personal-card">
       <header class="personal-head">
         <h1>Personal Messages</h1>
@@ -47,6 +47,21 @@
       <section id="personalMessages" aria-live="polite">
         <div class="personal-empty" id="personalEmpty">Your private conversation will appear here.</div>
       </section>
+      <div class="ai-assist" id="aiAssist" aria-label="Gemini AI chat suggestions">
+              <div class="ai-assist-head">
+                <strong>✦ Gemini AI suggestions</strong>
+                <label>Style
+                  <select class="ai-style" aria-label="Suggestion style">
+                    <option value="casual">Casual</option>
+                    <option value="friendly">Friendly</option>
+                    <option value="formal">Formal</option>
+                    <option value="emoji">With emojis</option>
+                  </select>
+                </label>
+                <span class="ai-status" aria-live="polite"></span>
+              </div>
+              <div class="ai-suggestion-list" aria-live="polite"></div>
+            </div>
       <form class="personal-compose" id="personalMessageForm">
         <textarea id="personalMessageInput" maxlength="2000" placeholder="Write a private message..." disabled required></textarea>
         <label class="personal-attach" for="personalMediaInput">＋ Attach</label>
@@ -57,6 +72,7 @@
   </main>
   <script src="config.js"></script>
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="js/aiSuggestions.js"></script>
   <script src="js/personalChat.js"></script>
 </body>
 </html>

@@ -54,3 +54,16 @@
 /* Media sharing controls and message previews */
 .composer-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.attach-btn{display:inline-flex;align-items:center;padding:8px 11px;border:1px solid #e7e4f5;border-radius:8px;color:#7357e8;font-size:10px;font-weight:700;cursor:pointer;background:#faf9ff}.attach-btn:hover{background:#f0edff}.composer .hint{font-size:9px}.message-media{display:block;max-width:min(420px,100%);max-height:300px;margin-top:8px;border-radius:10px;object-fit:contain}.message-file-link{display:inline-flex;margin-top:8px;padding:9px 12px;border-radius:8px;background:#ffffff22;color:inherit;text-decoration:underline;overflow-wrap:anywhere;font-size:11px}.message-bubble a{color:inherit}.message-bubble video{background:#111}
 \n.message-audio{display:block;max-width:100%;width:min(340px,100%);margin:8px 0}\n
+
+/* Gemini AI-powered predictive typing and smart-reply suggestions */
+.ai-assist{margin:10px 34px 8px;padding:9px 12px;border:1px solid #eceaf8;border-radius:10px;background:#fcfbff;flex:0 0 auto}
+.ai-assist-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px;color:#6d61a7}
+.ai-assist-head strong{font-size:10px;color:#6d61a7}
+.ai-assist-head label{display:flex;align-items:center;gap:5px;color:#85899a}
+.ai-style{border:1px solid #e5e2f2;border-radius:6px;padding:4px 7px;background:white;color:#555d70;font:inherit}
+.ai-status{margin-left:auto;color:#9991b8;font-size:9px}
+.ai-suggestion-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.ai-suggestion-chip{border:1px solid #e4defb;border-radius:16px;padding:6px 10px;background:#fff;color:#6855bd;font-size:10px;cursor:pointer;transition:background .15s,border-color .15s}
+.ai-suggestion-chip:hover{background:#f0edff;border-color:#bdb0f2}
+@media(max-width:800px){.ai-assist{margin:8px 16px}.ai-status{margin-left:0}}
+@media(max-width:420px){.ai-assist-head{gap:7px}.ai-suggestion-chip{font-size:9px;padding:6px 8px}}

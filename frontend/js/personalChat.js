@@ -16,6 +16,11 @@ const messageForm = document.getElementById("personalMessageForm");
 const messageInput = document.getElementById("personalMessageInput");
 const sendButton = document.getElementById("personalSendBtn");
 const mediaInput = document.getElementById("personalMediaInput");
+const aiSuggestions = window.GatherAI?.setup({
+  input: messageInput,
+  container: document.getElementById("aiAssist"),
+  token
+});
 
 let socket = null;
 let activeRecipient = null;
@@ -172,7 +177,12 @@ function connectSocket() {
     const belongsToConversation = ids.includes(Number(message.senderId)) &&
       ids.includes(Number(message.recipientId)) &&
       Number(message.senderId) !== Number(message.recipientId);
-    if (belongsToConversation) displayMessage(message);
+    if (belongsToConversation) {
+      displayMessage(message);
+      if (Number(message.senderId) !== Number(currentUser.id) && message.message) {
+        aiSuggestions?.showReplies(message.message);
+      }
+    }
   });
 
   socket.on("disconnect", () => {
